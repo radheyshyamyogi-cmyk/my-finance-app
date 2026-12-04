@@ -40,6 +40,10 @@ jobs:
           mkdir -p app
           printf '%s' "$FIREBASE_CONFIG_JSON" > app/google-services.json
           test -s app/google-services.json
+      - name: Create Android debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Print debug signing SHA-1 for Firebase
