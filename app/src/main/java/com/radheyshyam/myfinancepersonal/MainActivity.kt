@@ -25,7 +25,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.launch
 
-private const val OWNER_EMAIL = "radheyshyam-yogi@gmail.com"
+private const val OWNER_EMAIL = "radheyshyamyogi@gmail.com"
 
 class MainActivity : ComponentActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
