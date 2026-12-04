@@ -1,0 +1,10 @@
+# Local Firebase configuration (never commit)
+google-services.json
+app/google-services.json
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.jks
+*.keystore
