@@ -33,7 +33,7 @@ jobs:
         env:
           FIREBASE_CONFIG_JSON: ${{ secrets.FINANCE_GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -z "$FIREBASE_CONFIG_BASE64" ]; then
+          if [ -z "$FIREBASE_CONFIG_JSON" ]; then
             echo "::error::Missing FINANCE_GOOGLE_SERVICES_JSON repository secret."
             exit 1
           fi
