@@ -31,14 +31,14 @@ jobs:
           gradle-version: "8.9"
       - name: Restore private Firebase config
         env:
-          FIREBASE_CONFIG_BASE64: ${{ secrets.FINANCE_GOOGLE_SERVICES_JSON_BASE64 }}
+          FIREBASE_CONFIG_JSON: ${{ secrets.FINANCE_GOOGLE_SERVICES_JSON }}
         run: |
           if [ -z "$FIREBASE_CONFIG_BASE64" ]; then
-            echo "::error::Missing FINANCE_GOOGLE_SERVICES_JSON_BASE64 repository secret."
+            echo "::error::Missing FINANCE_GOOGLE_SERVICES_JSON repository secret."
             exit 1
           fi
           mkdir -p app
-          echo "$FIREBASE_CONFIG_BASE64" | base64 --decode > app/google-services.json
+          printf '%s' "$FIREBASE_CONFIG_JSON" > app/google-services.json
           test -s app/google-services.json
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
