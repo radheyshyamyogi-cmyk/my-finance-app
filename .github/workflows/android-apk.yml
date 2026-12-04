@@ -53,6 +53,10 @@ jobs:
           fi
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Verify generated Google OAuth client resource
+        run: |
+          echo "Checking Firebase-generated OAuth resource"
+          grep -E 'name="default_web_client_id"' app/build/generated/res/google-services/debug/values/values.xml | sed -E 's#>([^<]+)<#>OAUTH_CLIENT_ID_PRESENT<####'
       - name: Print debug signing SHA-1 for Firebase
         run: |
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
