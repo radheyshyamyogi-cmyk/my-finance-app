@@ -42,6 +42,9 @@ jobs:
           test -s app/google-services.json
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Print debug signing SHA-1 for Firebase
+        run: |
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
