@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.lifecycle.lifecycleScope
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
@@ -76,7 +76,7 @@ class MainActivity : ComponentActivity() {
                                                 message = "This Google account is not allowed for this private app."
                                             }
                                         } catch (e: Exception) {
-                                            message = e.localizedMessage ?: "Sign-in failed. Please try again."
+                                            message = "Google sign-in failed (" + e.javaClass.simpleName + "): " + (e.localizedMessage ?: "Please check Google OAuth setup.")
                                         } finally {
                                             busy = false
                                         }
