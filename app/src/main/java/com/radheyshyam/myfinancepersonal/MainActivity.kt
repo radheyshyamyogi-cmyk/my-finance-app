@@ -55,11 +55,9 @@ class MainActivity : ComponentActivity() {
                                     message = "Opening Google sign-in…"
                                     lifecycleScope.launch {
                                         try {
-                                            val googleOption = GetGoogleIdOption.Builder()
-                                                .setFilterByAuthorizedAccounts(false)
-                                                .setServerClientId(getString(R.string.default_web_client_id))
-                                                .setAutoSelectEnabled(false)
-                                                .build()
+                                            val googleOption = GetSignInWithGoogleOption.Builder(
+                                                getString(R.string.default_web_client_id)
+                                            ).build()
                                             val request = GetCredentialRequest.Builder()
                                                 .addCredentialOption(googleOption)
                                                 .build()
