@@ -63,6 +63,22 @@ jobs:
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
             keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=My Finance Personal Debug,O=Personal,C=IN"
           fi
+      - name: Verify Android OAuth client matches signing certificate
+        run: |
+          SHA1=$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2; exit}' | tr -d ':')
+          export SHA1
+          python3 - <<'PY'
+          import json, os, sys
+          p=json.load(open("app/google-services.json"))
+          clients=[o for c in p.get("client",[]) for o in c.get("oauth_client",[])]
+          android=[o for o in clients if o.get("client_type")==1 and o.get("android_info",{}).get("package_name")=="com.radheyshyam.myfinancepersonal"]
+          sha=os.environ["SHA1"].lower()
+          match=any(o.get("android_info",{}).get("certificate_hash","").replace(":","").lower()==sha for o in android)
+          print("Android OAuth client for app package:", bool(android))
+          print("Android OAuth SHA-1 matches build signing key:", match)
+          if not match:
+              sys.exit("No Android OAuth client matches this APK signing SHA-1. Add this SHA-1 to Firebase Android app, download google-services.json again, and update the GitHub secret.")
+          PY
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Print debug signing SHA-1 for Firebase
