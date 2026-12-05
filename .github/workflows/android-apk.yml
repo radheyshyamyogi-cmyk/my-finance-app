@@ -40,6 +40,18 @@ jobs:
           mkdir -p app
           printf '%s' "$FIREBASE_CONFIG_JSON" > app/google-services.json
           test -s app/google-services.json
+          python3 - <<'PY'
+          import json, sys
+          p=json.load(open("app/google-services.json"))
+          client=p.get("client", [])
+          pkg=client[0].get("client_info",{}).get("android_client_info",{}).get("package_name") if client else None
+          oauth=[o for x in client for o in x.get("oauth_client",[])]
+          web=[o for o in oauth if o.get("client_type")==3]
+          print("Firebase package match:", pkg == "com.radheyshyam.myfinancepersonal")
+          print("Web OAuth client configured:", bool(web))
+          if pkg != "com.radheyshyam.myfinancepersonal" or not web:
+              sys.exit("Firebase config must match the Android package and include a Web OAuth client (client_type 3). Re-download google-services.json after enabling Google sign-in in Firebase Authentication.")
+          PY
       - name: Restore stable Android debug signing key
         uses: actions/cache@v4
         with:
@@ -53,15 +65,6 @@ jobs:
           fi
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
-      - name: Verify generated Google OAuth client resource
-        run: |
-          echo "Checking Firebase-generated OAuth resource"
-          if grep -q 'name="default_web_client_id"' app/build/generated/res/google-services/debug/values/values.xml; then
-            echo "OAuth client resource present"
-          else
-            echo "::error::Firebase Web OAuth client resource is missing"
-            exit 1
-          fi
       - name: Print debug signing SHA-1 for Firebase
         run: |
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
