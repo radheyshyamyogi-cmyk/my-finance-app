@@ -49,14 +49,12 @@ class MainActivity : ComponentActivity() {
                 val signInLauncher = rememberLauncherForActivityResult(
                     contract = ActivityResultContracts.StartActivityForResult()
                 ) { result ->
-                    if (result.resultCode != Activity.RESULT_OK) {
-                        busy = false
-                        message = "Google sign-in was closed or cancelled (result code: ${result.resultCode}). Please try again."
-                    } else {
-                        try {
-                            val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-                                .getResult(ApiException::class.java)
-                            val idToken = account.idToken
+                    try {
+                        // Always inspect the returned intent, even when Android reports RESULT_CANCELED.
+                        // Google Sign-In often includes the real developer/configuration status in ApiException.
+                        val account = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+                            .getResult(ApiException::class.java)
+                        val idToken = account.idToken
                             if (idToken.isNullOrBlank()) {
                                 busy = false
                                 message = "Google returned no ID token. Check the Web OAuth client ID in Firebase."
@@ -79,13 +77,12 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             }
-                        } catch (e: ApiException) {
-                            busy = false
-                            message = "Google account error (code ${e.statusCode}): ${e.localizedMessage ?: "Please retry"}"
-                        } catch (e: Exception) {
-                            busy = false
-                            message = "Google sign-in error (${e.javaClass.simpleName}): ${e.localizedMessage ?: "Please retry"}"
-                        }
+                    } catch (e: ApiException) {
+                        busy = false
+                        message = "Google Sign-In API error: statusCode=${e.statusCode}, statusMessage=${e.statusMessage ?: "none"}, activityResult=${result.resultCode}. Please send this full message."
+                    } catch (e: Exception) {
+                        busy = false
+                        message = "Google sign-in error (${e.javaClass.simpleName}): ${e.localizedMessage ?: "Please retry"} (activityResult=${result.resultCode})"
                     }
                 }
 
