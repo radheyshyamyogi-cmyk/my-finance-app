@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
-import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.google.firebase.auth.FirebaseAuth
@@ -88,7 +87,7 @@ class MainActivity : ComponentActivity() {
                     ActivityResultContracts.StartIntentSenderForResult()
                 ) { result ->
                     try {
-                        val authorization = AuthorizationResult.fromIntent(result.data)
+                        val authorization = Identity.getAuthorizationClient(this@MainActivity).getAuthorizationResultFromIntent(result.data)
                         val token = authorization?.accessToken
                         if (result.resultCode != Activity.RESULT_OK || token.isNullOrBlank()) {
                             busy = false
