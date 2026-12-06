@@ -5,7 +5,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-/** Stores one encrypted-by-Google-account-private app-data backup file in Drive. */
+/** Stores one private app-data backup file in Drive. */
 object DriveBackup {
     private const val FILE_NAME = "my-finance-personal-backup.json"
 
