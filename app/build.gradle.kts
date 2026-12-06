@@ -13,8 +13,8 @@ android {
         applicationId = "com.radheyshyam.myfinancepersonal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "5.0.2"
+        versionCode = 8
+        versionName = "5.0.3"
     }
 
     buildFeatures { compose = true }
@@ -28,6 +28,7 @@ android {
 dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
     implementation("com.google.firebase:firebase-firestore")
 
     implementation("androidx.activity:activity-compose:1.10.0")
