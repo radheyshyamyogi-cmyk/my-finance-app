@@ -1,22 +1,19 @@
 package com.radheyshyam.myfinancepersonal
 
-import android.accounts.Account
 import android.content.Context
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import com.google.android.gms.auth.GoogleAuthException
 import com.google.android.gms.auth.GoogleAuthUtil
 import com.google.android.gms.auth.UserRecoverableAuthException
-import com.google.android.gms.auth.GoogleAuthException
-import com.google.android.gms.auth.GooglePlayServicesAvailabilityException
-import com.google.android.gms.auth.GoogleAuthUtil.GOOGLE_ACCOUNT_TYPE
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import java.io.IOException
 
+/** Uploads the latest encrypted-while-queued finance snapshot to Drive appDataFolder. */
 class DriveBackupWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
         return try {
-            val account = GoogleSignIn.getLastSignedInAccount(applicationContext)?.account
-                ?: return Result.failure()
+            val account = GoogleSignIn.getLastSignedInAccount(applicationContext)?.account ?: return Result.failure()
             val json = SecureBackupStore.read(applicationContext) ?: return Result.success()
             val token = GoogleAuthUtil.getToken(applicationContext, account, "oauth2:https://www.googleapis.com/auth/drive.appdata")
             DriveBackup.uploadOrReplace(token, json)
