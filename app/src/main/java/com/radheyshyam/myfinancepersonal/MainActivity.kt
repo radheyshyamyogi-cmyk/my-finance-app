@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
                 var verificationId by remember { mutableStateOf<String?>(null) }
                 var busy by remember { mutableStateOf(false) }
                 var message by remember { mutableStateOf("Your data stays on this phone unless you choose Google Drive backup.") }
+                var driveAction by remember { mutableStateOf("backup") }
 
                 val driveConsentLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.StartIntentSenderForResult()
@@ -63,7 +64,7 @@ class MainActivity : ComponentActivity() {
                             busy = false
                             message = "Google Drive permission was cancelled."
                         } else {
-                            runDriveAction(token, "backup") { resultText ->
+                            runDriveAction(token, driveAction) { resultText ->
                                 busy = false
                                 message = resultText
                             }
@@ -74,7 +75,8 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                fun requestDriveBackup() {
+                fun requestDriveBackup(action: String) {
+                    driveAction = action
                     busy = true
                     message = "Choose a Google account and allow private app-data backup…"
                     val request = AuthorizationRequest.builder()
@@ -205,10 +207,15 @@ class MainActivity : ComponentActivity() {
                             Text("Signed in with your registered mobile number.")
                             Text("Local storage: enabled on this phone", modifier = Modifier.padding(top = 12.dp))
                             Button(
-                                onClick = { requestDriveBackup() },
+                                onClick = { requestDriveBackup("backup") },
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth().padding(top = 18.dp)
                             ) { Text("Optional: Backup to Google Drive") }
+                            Button(
+                                onClick = { requestDriveBackup("restore") },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("Restore from Google Drive") }
                             Button(
                                 onClick = {
                                     auth.signOut()
@@ -241,7 +248,13 @@ class MainActivity : ComponentActivity() {
                     DriveBackup.uploadOrReplace(accessToken, payload)
                     runOnUiThread { done("Google Drive backup saved. Local copy remains on this phone.") }
                 } else {
-                    runOnUiThread { done("Restore is not available in this build yet.") }
+                    val payload = JSONObject(DriveBackup.downloadLatest(accessToken))
+                    if (payload.optString("ownerPhone") != BuildConfig.OWNER_PHONE_NUMBER) {
+                        throw IllegalStateException("This backup does not belong to the registered mobile account.")
+                    }
+                    val financeData = payload.optJSONObject("financeData") ?: JSONObject()
+                    LocalFinanceStore.write(this, financeData)
+                    runOnUiThread { done("Backup restored to this phone's local storage.") }
                 }
             } catch (e: Exception) {
                 runOnUiThread { done("Backup failed: ${e.localizedMessage ?: "Drive error"}") }
