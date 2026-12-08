@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
                                     busy = false
                                     message = "Google did not return Drive access."
                                 } else {
-                                    runDriveAction(token, "backup") { resultText ->
+                                    runDriveAction(token, action) { resultText ->
                                         busy = false
                                         message = resultText
                                     }
