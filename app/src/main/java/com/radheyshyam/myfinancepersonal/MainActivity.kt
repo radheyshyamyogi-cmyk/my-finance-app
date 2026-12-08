@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
                         override fun onVerificationCompleted(credential: com.google.firebase.auth.PhoneAuthCredential) {
                             finishPhoneSignIn(credential)
                         }
-                        override fun onVerificationFailed(e: Exception) {
+                        override fun onVerificationFailed(e: com.google.firebase.FirebaseException) {
                             busy = false
                             message = "OTP could not be sent: ${e.localizedMessage ?: "Check Firebase Phone Authentication settings"}"
                         }
