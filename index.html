@@ -37,7 +37,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
  <div class="stat"><small>नेट वर्थ (अनुमान)</small><b id="sNet">₹0</b></div>
 </div>
 <nav id="tabs">
-<button class="active" data-tab="dashboard">डैशबोर्ड</button><button data-tab="transactions">लेन-देन</button><button data-tab="accounts">बैंक/कार्ड</button><button data-tab="loans">लोन/EMI</button><button data-tab="investments">SIP/LIC</button><button data-tab="assets">वाहन/संपत्ति</button><button data-tab="budget">बजट</button><button data-tab="backup">बैकअप</button>
+<button class="active" data-tab="dashboard">डैशबोर्ड</button><button data-tab="transactions">लेन-देन</button><button data-tab="categories">कैटेगरी</button><button data-tab="accounts">बैंक/कार्ड</button><button data-tab="loans">लोन/EMI</button><button data-tab="investments">SIP/LIC</button><button data-tab="assets">वाहन/संपत्ति</button><button data-tab="budget">बजट</button><button data-tab="backup">बैकअप</button>
 </nav>
 <section id="dashboard" class="section active">
  <div class="grid">
@@ -57,6 +57,17 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
  <div class="panel"><h2>फिल्टर</h2><label>महीना</label><input id="filterMonth" type="month" onchange="renderTransactions()"><label>प्रकार</label><select id="filterType" onchange="renderTransactions()"><option value="">सभी</option><option value="income">आय</option><option value="expense">खर्च</option><option value="transfer">ट्रांसफर</option></select><p class="muted">ट्रांसफर को आय/खर्च में नहीं गिना जाता।</p></div></div>
  <div class="panel" style="margin-top:12px"><h2>लेन-देन सूची</h2><div id="transactionsTable"></div></div>
 </section>
+<section id="categories" class="section">
+ <div class="grid">
+  <div class="panel"><h2>अपनी कैटेगरी बनाएँ</h2>
+   <label>कैटेगरी का नाम</label><input id="newCategoryName" maxlength="32" placeholder="जैसे Petrol, Mobile Recharge, Freelance">
+   <label>किसके लिए</label><select id="newCategoryType"><option value="expense">खर्च</option><option value="income">आय</option><option value="both">आय और खर्च दोनों</option></select>
+   <div class="actions"><button class="btn primary" onclick="addCustomCategory()">कैटेगरी जोड़ें</button></div>
+   <p class="muted">आप अपनी जरूरत के अनुसार नई कैटेगरी बना सकते हैं। पहले से उपयोग की गई कैटेगरी हटाने की अनुमति नहीं होगी, ताकि पुराने रिकॉर्ड सुरक्षित रहें।</p>
+  </div>
+  <div class="panel"><h2>आपकी कस्टम कैटेगरी</h2><div id="customCategoryList"></div></div>
+ </div>
+</section>
 <section id="accounts" class="section"><div class="grid"><div class="panel"><h2>बैंक / कार्ड जोड़ें</h2><label>नाम</label><input id="accName" placeholder="HDFC Bank / SBI / Axis Credit Card"><div class="row"><div><label>प्रकार</label><select id="accType"><option>Bank</option><option>Cash</option><option>Credit Card</option><option>Other</option></select></div><div><label>शुरुआती बैलेंस (₹)</label><input id="accBalance" type="number" value="0"></div></div><div class="actions"><button class="btn primary" onclick="addAccount()">खाता जोड़ें</button></div></div><div class="panel"><h2>खातों का सारांश</h2><div id="accountSummary"></div></div></div><div class="panel" style="margin-top:12px"><h2>आपके खाते</h2><div id="accountsTable"></div></div></section>
 <section id="loans" class="section"><div class="grid"><div class="panel"><h2>लोन जोड़ें</h2><label>लोन का नाम</label><input id="loanName" placeholder="Car Loan / Personal Loan"><div class="row"><div><label>मूल लोन (₹)</label><input id="loanPrincipal" type="number"></div><div><label>वार्षिक ब्याज (%)</label><input id="loanRate" type="number" step=".01"></div></div><div class="row"><div><label>अवधि (महीने)</label><input id="loanMonths" type="number"></div><div><label>EMI तारीख (हर महीने)</label><input id="loanDay" type="number" min="1" max="31" value="5"></div></div><label>पहली EMI तारीख</label><input id="loanStart" type="date"><div class="actions"><button class="btn primary" onclick="addLoan()">लोन सेव करें</button></div></div><div class="panel"><h2>लोन जानकारी</h2><p class="muted">EMI अनुमान reducing-balance पद्धति से है। वास्तविक बैंक स्टेटमेंट से मिलान करें।</p><div id="loanSummary"></div></div></div><div class="panel" style="margin-top:12px"><h2>लोन सूची और भुगतान</h2><div id="loansTable"></div></div></section>
 <section id="investments" class="section"><div class="grid"><div class="panel"><h2>SIP / निवेश जोड़ें</h2><label>फंड / निवेश नाम</label><input id="sipName" placeholder="Mutual Fund SIP"><div class="row"><div><label>मासिक निवेश (₹)</label><input id="sipAmount" type="number"></div><div><label>वर्तमान मूल्य (₹)</label><input id="sipValue" type="number"></div></div><div class="actions"><button class="btn primary" onclick="addSip()">निवेश जोड़ें</button></div></div><div class="panel"><h2>LIC / बीमा पॉलिसी जोड़ें</h2><label>पॉलिसी नाम / नंबर (संक्षिप्त)</label><input id="licName" placeholder="LIC Policy"><div class="row"><div><label>वार्षिक प्रीमियम (₹)</label><input id="licPremium" type="number"></div><div><label>अगली भुगतान तारीख</label><input id="licDate" type="date"></div></div><div class="actions"><button class="btn primary" onclick="addLic()">पॉलिसी जोड़ें</button></div></div></div><div class="panel" style="margin-top:12px"><h2>निवेश और पॉलिसी</h2><div id="investmentList"></div></div></section>
@@ -67,7 +78,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 </div>
 <script>
 const KEY='myFinanceV2Data';
-const blank={transactions:[],accounts:[],loans:[],sips:[],lics:[],assets:[],budgets:[]};
+const defaultCategories=[{name:'Salary',type:'income'},{name:'Business Income',type:'income'},{name:'Interest',type:'income'},{name:'Food',type:'expense'},{name:'Rent',type:'expense'},{name:'School Fees',type:'expense'},{name:'Shopping',type:'expense'},{name:'Medical',type:'expense'},{name:'Travel',type:'expense'},{name:'EMI',type:'expense'},{name:'UPI',type:'both'},{name:'Cash',type:'both'},{name:'Other',type:'both'}];\nconst blank={transactions:[],accounts:[],loans:[],sips:[],lics:[],assets:[],budgets:[],customCategories:[]};
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY)||'null')||structuredClone(blank)}catch(e){db=structuredClone(blank)}
 for(const k of Object.keys(blank)) if(!Array.isArray(db[k])) db[k]=[];
@@ -79,7 +90,28 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function today(){return new Date().toISOString().slice(0,10)}
 document.getElementById('txDate').value=today();
 document.getElementById('tabs').addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(!b)return;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
-document.getElementById('txType').addEventListener('change',()=>document.getElementById('transferFields').classList.toggle('hidden',val('txType')!=='transfer'));
+document.getElementById('txType').addEventListener('change',()=>{document.getElementById('transferFields').classList.toggle('hidden',val('txType')!=='transfer');renderCategoryOptions()});
+function allCategories(){return [...defaultCategories,...db.customCategories].filter((x,i,a)=>a.findIndex(y=>y.name.toLowerCase()===x.name.toLowerCase())===i)}
+function renderCategoryOptions(){
+ const type=val('txType')||'expense',sel=document.getElementById('txCategory'),old=sel.value;
+ const list=allCategories().filter(x=>x.type==='both'||x.type===type);
+ sel.innerHTML=list.map(x=>'<option value="'+esc(x.name)+'">'+esc(x.name)+'</option>').join('');
+ if(list.some(x=>x.name===old))sel.value=old;
+}
+function addCustomCategory(){
+ const name=val('newCategoryName').trim(),type=val('newCategoryType');
+ if(!name)return alert('कैटेगरी का नाम लिखें');
+ if(allCategories().some(x=>x.name.toLowerCase()===name.toLowerCase()))return alert('यह कैटेगरी पहले से मौजूद है');
+ db.customCategories.push({id:Date.now(),name,type});
+ document.getElementById('newCategoryName').value='';
+ save();
+ alert('नई कैटेगरी जोड़ दी गई');
+}
+function deleteCustomCategory(id){
+ const item=db.customCategories.find(x=>x.id===id);if(!item)return;
+ if(db.transactions.some(t=>String(t.category).toLowerCase()===item.name.toLowerCase())||db.budgets.some(b=>String(b.category).toLowerCase()===item.name.toLowerCase()))return alert('यह कैटेगरी पुराने रिकॉर्ड या बजट में उपयोग हो रही है। पहले उन्हें बदलें।');
+ if(confirm('क्या इस कस्टम कैटेगरी को हटाना चाहते हैं?')){db.customCategories=db.customCategories.filter(x=>x.id!==id);save()}
+}
 function quickAdd(){let a=num('quickAmount');if(a<=0)return alert('सही राशि भरें');db.transactions.push({id:Date.now(),type:val('quickType'),date:today(),note:val('quickNote')||'Quick entry',amount:a,category:'Other',account:''});document.getElementById('quickAmount').value='';document.getElementById('quickNote').value='';save()}
 function addTransaction(){let a=num('txAmount');if(a<=0)return alert('सही राशि भरें');let t=val('txType');db.transactions.push({id:Date.now(),type:t,date:val('txDate')||today(),note:val('txNote'),amount:a,category:val('txCategory'),account:val('txAccount'),toAccount:t==='transfer'?val('txToAccount'):''});save();['txNote','txAmount'].forEach(x=>document.getElementById(x).value='');alert('लेन-देन सेव हो गया')}
 function addAccount(){let n=val('accName').trim();if(!n)return alert('खाते का नाम लिखें');db.accounts.push({id:Date.now(),name:n,type:val('accType'),opening:num('accBalance')});document.getElementById('accName').value='';save()}
@@ -97,7 +129,7 @@ document.getElementById('sIncome').textContent=money(inc);document.getElementByI
 let month=today().slice(0,7),mi=db.transactions.filter(x=>x.date?.startsWith(month)&&x.type==='income').reduce((s,x)=>s+x.amount,0),me=db.transactions.filter(x=>x.date?.startsWith(month)&&x.type==='expense').reduce((s,x)=>s+x.amount,0);
 document.getElementById('monthSummary').innerHTML=`इस महीने आय: <b class="positive">${money(mi)}</b><br>इस महीने खर्च: <b class="negative">${money(me)}</b><br>महीने की बचत: <b>${money(mi-me)}</b>`;
 let recent=db.transactions.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);document.getElementById('recent').innerHTML=table(['तारीख','विवरण','प्रकार','राशि'],recent.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.note)}</td><td>${x.type}</td><td>${money(x.amount)}</td></tr>`));
-let opts='<option value="">नकद / निर्दिष्ट नहीं</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');document.getElementById('txAccount').innerHTML=opts;document.getElementById('txToAccount').innerHTML=db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+let opts='<option value="">नकद / निर्दिष्ट नहीं</option>'+db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');renderCategoryOptions();document.getElementById('customCategoryList').innerHTML=db.customCategories.length?table(['कैटेगरी','प्रकार',''],db.customCategories.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+({income:'आय',expense:'खर्च',both:'दोनों'}[x.type]||'खर्च')+'</td><td><button class="btn danger" onclick="deleteCustomCategory('+x.id+')">हटाएँ</button></td></tr>')):'<div class="empty">अभी कोई कस्टम कैटेगरी नहीं है</div>';document.getElementById('txAccount').innerHTML=opts;document.getElementById('txToAccount').innerHTML=db.accounts.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
 document.getElementById('accountSummary').innerHTML=db.accounts.length?db.accounts.map(a=>`<p>${esc(a.name)} <span class="pill">${esc(a.type)}</span> · ${money(a.opening)}</p>`).join(''):'कोई खाता नहीं';
 document.getElementById('accountsTable').innerHTML=table(['नाम','प्रकार','शुरुआती बैलेंस',''],db.accounts.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.type)}</td><td>${money(a.opening)}</td><td><button class="btn danger" onclick="delItem('accounts',${a.id})">हटाएँ</button></td></tr>`));
 document.getElementById('loanSummary').innerHTML=db.loans.map(l=>`<p>${esc(l.name)} · EMI अनुमान <b>${money(l.emi)}</b></p>`).join('')||'कोई लोन नहीं';
