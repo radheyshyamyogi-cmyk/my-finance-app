@@ -13,11 +13,23 @@ android {
         applicationId = "com.radheyshyam.myfinancepersonal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "5.1.0"
+        versionCode = 11
+        versionName = "5.2.0"
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+    val ownerPhone = System.getenv("FINANCE_OWNER_PHONE_NUMBER") ?: ""
+    buildTypes {
+        debug {
+            buildConfigField("String", "OWNER_PHONE_NUMBER", "\"$ownerPhone\"")
+        }
+        release {
+            buildConfigField("String", "OWNER_PHONE_NUMBER", "\"$ownerPhone\"")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
