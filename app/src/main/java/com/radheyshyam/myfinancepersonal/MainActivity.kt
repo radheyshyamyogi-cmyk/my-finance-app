@@ -10,10 +10,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -24,78 +26,46 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.firestore.FirebaseFirestore
-import org.json.JSONArray
+import com.google.firebase.auth.PhoneAuthOptions
+import com.google.firebase.auth.PhoneAuthProvider
 import org.json.JSONObject
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 
-private const val OWNER_EMAIL = "radheyshyamyogi@gmail.com"
 private const val DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
 
 class MainActivity : ComponentActivity() {
     private val auth by lazy { FirebaseAuth.getInstance() }
-    private val firestore by lazy { FirebaseFirestore.getInstance() }
     private val io = Executors.newSingleThreadExecutor()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                var userEmail by remember { mutableStateOf(auth.currentUser?.email) }
-                var busy by remember { mutableStateOf(false) }
-                var message by remember { mutableStateOf("Your private finance space") }
-                var driveAction by remember { mutableStateOf("backup") }
-
-                val signInLauncher = rememberLauncherForActivityResult(
-                    ActivityResultContracts.StartActivityForResult()
-                ) { result ->
-                    try {
-                        val account = com.google.android.gms.auth.api.signin.GoogleSignIn
-                            .getSignedInAccountFromIntent(result.data)
-                            .getResult(com.google.android.gms.common.api.ApiException::class.java)
-                        val idToken = account.idToken
-                        if (idToken.isNullOrBlank()) {
-                            busy = false
-                            message = "Google returned no ID token. Check Firebase Web OAuth client."
-                        } else {
-                            auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
-                                .addOnCompleteListener { task ->
-                                    busy = false
-                                    if (task.isSuccessful) {
-                                        val email = task.result.user?.email
-                                        if (email.equals(OWNER_EMAIL, ignoreCase = true)) {
-                                            userEmail = email
-                                            message = "Signed in. Your private finance space is ready."
-                                        } else {
-                                            auth.signOut()
-                                            userEmail = null
-                                            message = "This Google account is not allowed for this private app."
-                                        }
-                                    } else {
-                                        message = "Firebase sign-in failed: ${task.exception?.localizedMessage ?: "Unknown error"}"
-                                    }
-                                }
-                        }
-                    } catch (e: Exception) {
-                        busy = false
-                        message = "Google sign-in failed: ${e.localizedMessage ?: "Please retry"}"
-                    }
+                val ownerPhone = BuildConfig.OWNER_PHONE_NUMBER
+                var signedIn by remember {
+                    mutableStateOf(auth.currentUser?.phoneNumber == ownerPhone && ownerPhone.isNotBlank())
                 }
+                var phone by remember { mutableStateOf(ownerPhone) }
+                var otp by remember { mutableStateOf("") }
+                var verificationId by remember { mutableStateOf<String?>(null) }
+                var busy by remember { mutableStateOf(false) }
+                var message by remember { mutableStateOf("Your data stays on this phone unless you choose Google Drive backup.") }
 
                 val driveConsentLauncher = rememberLauncherForActivityResult(
                     ActivityResultContracts.StartIntentSenderForResult()
                 ) { result ->
                     try {
-                        val authorization = Identity.getAuthorizationClient(this@MainActivity).getAuthorizationResultFromIntent(result.data)
+                        val authorization = Identity.getAuthorizationClient(this@MainActivity)
+                            .getAuthorizationResultFromIntent(result.data)
                         val token = authorization?.accessToken
                         if (result.resultCode != Activity.RESULT_OK || token.isNullOrBlank()) {
                             busy = false
-                            message = "Google Drive permission was cancelled. Please try again."
+                            message = "Google Drive permission was cancelled."
                         } else {
-                            performDriveAction(driveAction, token) {
+                            runDriveAction(token, "backup") { resultText ->
                                 busy = false
-                                message = it
+                                message = resultText
                             }
                         }
                     } catch (e: Exception) {
@@ -104,10 +74,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                fun requestDriveAccess(action: String) {
-                    driveAction = action
+                fun requestDriveBackup() {
                     busy = true
-                    message = "Requesting secure Google Drive access…"
+                    message = "Choose a Google account and allow private app-data backup…"
                     val request = AuthorizationRequest.builder()
                         .setRequestedScopes(listOf(Scope(DRIVE_APPDATA_SCOPE)))
                         .build()
@@ -120,25 +89,70 @@ class MainActivity : ComponentActivity() {
                                     )
                                 } catch (e: Exception) {
                                     busy = false
-                                    message = "Could not open Drive permission: ${e.localizedMessage}"
+                                    message = "Could not open Google permission: ${e.localizedMessage}"
                                 }
                             } else {
                                 val token = authorization.accessToken
                                 if (token.isNullOrBlank()) {
                                     busy = false
-                                    message = "Google did not return Drive access. Please retry."
+                                    message = "Google did not return Drive access."
                                 } else {
-                                    performDriveAction(action, token) {
+                                    runDriveAction(token, "backup") { resultText ->
                                         busy = false
-                                        message = it
+                                        message = resultText
                                     }
                                 }
                             }
                         }
-                        .addOnFailureListener { error ->
+                        .addOnFailureListener {
                             busy = false
-                            message = "Google Drive access failed: ${error.localizedMessage ?: "Please retry"}"
+                            message = "Google Drive access failed: ${it.localizedMessage ?: "Please retry"}"
                         }
+                }
+
+                fun finishPhoneSignIn(credential: com.google.firebase.auth.PhoneAuthCredential) {
+                    auth.signInWithCredential(credential).addOnCompleteListener { task ->
+                        busy = false
+                        if (task.isSuccessful && task.result.user?.phoneNumber == ownerPhone) {
+                            signedIn = true
+                            message = "Mobile verification successful. Your local finance space is ready."
+                        } else {
+                            auth.signOut()
+                            signedIn = false
+                            message = if (task.isSuccessful) "This mobile number is not authorized for this private app."
+                            else "OTP verification failed: ${task.exception?.localizedMessage ?: "Please retry"}"
+                        }
+                    }
+                }
+
+                fun sendOtp() {
+                    if (ownerPhone.isBlank() || phone.trim() != ownerPhone) {
+                        message = "Only the owner's registered mobile number can sign in."
+                        return
+                    }
+                    busy = true
+                    message = "Sending OTP by SMS…"
+                    val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+                        override fun onVerificationCompleted(credential: com.google.firebase.auth.PhoneAuthCredential) {
+                            finishPhoneSignIn(credential)
+                        }
+                        override fun onVerificationFailed(e: Exception) {
+                            busy = false
+                            message = "OTP could not be sent: ${e.localizedMessage ?: "Check Firebase Phone Authentication settings"}"
+                        }
+                        override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
+                            verificationId = id
+                            busy = false
+                            message = "OTP sent. Enter the SMS code to continue."
+                        }
+                    }
+                    val options = PhoneAuthOptions.newBuilder(auth)
+                        .setPhoneNumber(ownerPhone)
+                        .setTimeout(60L, TimeUnit.SECONDS)
+                        .setActivity(this@MainActivity)
+                        .setCallbacks(callbacks)
+                        .build()
+                    PhoneAuthProvider.verifyPhoneNumber(options)
                 }
 
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -148,33 +162,63 @@ class MainActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text("My Finance Personal", style = MaterialTheme.typography.headlineMedium)
-                        Text("Private V5 · Google Drive backup", modifier = Modifier.padding(top = 8.dp))
-                        if (userEmail == null) {
-                            Button(enabled = !busy, onClick = {
-                                busy = true
-                                message = "Opening Google sign-in…"
-                                val options = com.google.android.gms.auth.api.signin.GoogleSignInOptions.Builder(
-                                    com.google.android.gms.auth.api.signin.GoogleSignInOptions.DEFAULT_SIGN_IN
-                                ).requestEmail()
-                                    .requestIdToken(getString(R.string.default_web_client_id))
-                                    .build()
-                                signInLauncher.launch(
-                                    com.google.android.gms.auth.api.signin.GoogleSignIn.getClient(this@MainActivity, options).signInIntent
+                        Text("Private V5 · Mobile OTP · Local storage", modifier = Modifier.padding(top = 8.dp))
+                        if (!signedIn) {
+                            OutlinedTextField(
+                                value = phone,
+                                onValueChange = { phone = it },
+                                label = { Text("Registered mobile number") },
+                                modifier = Modifier.fillMaxWidth().padding(top = 20.dp),
+                                enabled = !busy
+                            )
+                            if (verificationId == null) {
+                                Button(
+                                    onClick = { sendOtp() },
+                                    enabled = !busy,
+                                    modifier = Modifier.padding(top = 12.dp)
+                                ) { Text("Send OTP") }
+                            } else {
+                                OutlinedTextField(
+                                    value = otp,
+                                    onValueChange = { otp = it.filter(Char::isDigit).take(6) },
+                                    label = { Text("Enter 6-digit OTP") },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                                    enabled = !busy
                                 )
-                            }) { Text("Continue with Google") }
+                                Button(
+                                    onClick = {
+                                        val id = verificationId
+                                        if (id != null && otp.length == 6) {
+                                            busy = true
+                                            finishPhoneSignIn(PhoneAuthProvider.getCredential(id, otp))
+                                        } else message = "Please enter the 6-digit OTP."
+                                    },
+                                    enabled = !busy && otp.length == 6,
+                                    modifier = Modifier.padding(top = 12.dp)
+                                ) { Text("Verify OTP") }
+                                Button(
+                                    onClick = { verificationId = null; otp = ""; sendOtp() },
+                                    enabled = !busy
+                                ) { Text("Resend OTP") }
+                            }
                         } else {
-                            Text("Signed in as $userEmail")
-                            Button(enabled = !busy, onClick = { requestDriveAccess("backup") }) {
-                                Text("Backup to Google Drive")
-                            }
-                            Button(enabled = !busy, onClick = { requestDriveAccess("restore") }) {
-                                Text("Restore from Google Drive")
-                            }
-                            Button(enabled = !busy, onClick = {
-                                auth.signOut()
-                                userEmail = null
-                                message = "Signed out"
-                            }) { Text("Sign out") }
+                            Text("Signed in with your registered mobile number.")
+                            Text("Local storage: enabled on this phone", modifier = Modifier.padding(top = 12.dp))
+                            Button(
+                                onClick = { requestDriveBackup() },
+                                enabled = !busy,
+                                modifier = Modifier.fillMaxWidth().padding(top = 18.dp)
+                            ) { Text("Optional: Backup to Google Drive") }
+                            Button(
+                                onClick = {
+                                    auth.signOut()
+                                    signedIn = false
+                                    verificationId = null
+                                    otp = ""
+                                    message = "Signed out."
+                                },
+                                enabled = !busy
+                            ) { Text("Sign out") }
                         }
                         if (busy) CircularProgressIndicator(modifier = Modifier.padding(12.dp))
                         Text(message, modifier = Modifier.padding(top = 16.dp))
@@ -184,80 +228,38 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun performDriveAction(action: String, accessToken: String, done: (String) -> Unit) {
-        val user = auth.currentUser
-        if (user == null || !user.email.equals(OWNER_EMAIL, ignoreCase = true)) {
-            done("Please sign in with the owner's Google account first.")
-            return
-        }
-        val financeDoc = firestore.collection("users").document(user.uid)
-            .collection("financeData").document("current")
-
-        if (action == "backup") {
-            financeDoc.get()
-                .addOnSuccessListener { snapshot ->
-                    val financeData = snapshot.data
-                    if (financeData.isNullOrEmpty()) {
-                        done("No finance data is saved in the cloud yet. The backup button is ready; connect/import the finance records module before creating a full backup.")
-                        return@addOnSuccessListener
-                    }
-                    val json = JSONObject(financeData)
+    private fun runDriveAction(accessToken: String, action: String, done: (String) -> Unit) {
+        io.execute {
+            try {
+                if (action == "backup") {
+                    val payload = JSONObject()
                         .put("backupVersion", 1)
                         .put("backupTime", System.currentTimeMillis())
-                        .put("ownerUid", user.uid)
+                        .put("ownerPhone", BuildConfig.OWNER_PHONE_NUMBER)
+                        .put("financeData", LocalFinanceStore.read(this))
                         .toString()
-                    io.execute {
-                        try {
-                            DriveBackup.uploadOrReplace(accessToken, json)
-                            runOnUiThread { done("Backup saved in your Google Drive private app-data area.") }
-                        } catch (e: Exception) {
-                            runOnUiThread { done("Backup failed: ${e.localizedMessage ?: "Drive error"}") }
-                        }
-                    }
+                    DriveBackup.uploadOrReplace(accessToken, payload)
+                    runOnUiThread { done("Google Drive backup saved. Local copy remains on this phone.") }
+                } else {
+                    runOnUiThread { done("Restore is not available in this build yet.") }
                 }
-                .addOnFailureListener { done("Could not read finance data: ${it.localizedMessage}") }
-        } else {
-            io.execute {
-                try {
-                    val json = JSONObject(DriveBackup.downloadLatest(accessToken))
-                    if (json.optString("ownerUid") != user.uid) {
-                        throw IllegalStateException("This backup belongs to a different Google account.")
-                    }
-                    json.remove("backupVersion")
-                    json.remove("backupTime")
-                    json.remove("ownerUid")
-                    financeDoc.set(json.toMapSafe())
-                        .addOnSuccessListener { done("Backup restored to your private cloud finance record.") }
-                        .addOnFailureListener { done("Restore failed: ${it.localizedMessage}") }
-                } catch (e: Exception) {
-                    runOnUiThread { done("Restore failed: ${e.localizedMessage ?: "No valid backup found"}") }
-                }
+            } catch (e: Exception) {
+                runOnUiThread { done("Backup failed: ${e.localizedMessage ?: "Drive error"}") }
             }
         }
     }
 }
 
-private fun JSONObject.toMapSafe(): Map<String, Any?> {
-    val result = mutableMapOf<String, Any?>()
-    val keys = keys()
-    while (keys.hasNext()) {
-        val key = keys.next()
-        result[key] = when (val value = get(key)) {
-            JSONObject.NULL -> null
-            is JSONObject -> value.toMapSafe()
-            is JSONArray -> value.toListSafe()
-            else -> value
-        }
-    }
-    return result
-}
+private object LocalFinanceStore {
+    private const val FILE_NAME = "finance-data.json"
 
-private fun JSONArray.toListSafe(): List<Any?> =
-    (0 until length()).map { index ->
-        when (val value = get(index)) {
-            JSONObject.NULL -> null
-            is JSONObject -> value.toMapSafe()
-            is JSONArray -> value.toListSafe()
-            else -> value
-        }
+    fun read(activity: Activity): JSONObject {
+        val file = java.io.File(activity.filesDir, FILE_NAME)
+        return if (file.exists()) JSONObject(file.readText()) else JSONObject()
     }
+
+    fun write(activity: Activity, data: JSONObject) {
+        val file = java.io.File(activity.filesDir, FILE_NAME)
+        file.writeText(data.toString())
+    }
+}
