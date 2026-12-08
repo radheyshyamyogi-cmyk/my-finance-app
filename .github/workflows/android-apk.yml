@@ -80,7 +80,14 @@ jobs:
               sys.exit("No Android OAuth client matches this APK signing SHA-1. Add this SHA-1 to Firebase Android app, download google-services.json again, and update the GitHub secret.")
           PY
       - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+        env:
+          FINANCE_OWNER_PHONE_NUMBER: ${{ secrets.FINANCE_OWNER_PHONE_NUMBER }}
+        run: |
+          if [ -z "$FINANCE_OWNER_PHONE_NUMBER" ]; then
+            echo "::error::Missing FINANCE_OWNER_PHONE_NUMBER repository secret."
+            exit 1
+          fi
+          gradle --no-daemon :app:assembleDebug
       - name: Print debug signing SHA-1 for Firebase
         run: |
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
