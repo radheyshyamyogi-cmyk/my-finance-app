@@ -12,8 +12,8 @@ android {
         applicationId = "com.radheyshyam.myfinancepersonal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 13
-        versionName = "5.4.0"
+        versionCode = 14
+        versionName = "5.5.0"
     }
 
     buildFeatures { compose = true }
@@ -26,6 +26,7 @@ android {
 
 dependencies {
     implementation("com.google.android.gms:play-services-auth:21.3.0")
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     implementation("androidx.activity:activity-compose:1.10.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
