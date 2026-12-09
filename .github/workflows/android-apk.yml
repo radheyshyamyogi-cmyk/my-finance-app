@@ -12,7 +12,7 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -45,6 +45,15 @@ jobs:
       - name: Print debug signing SHA-1
         run: |
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
+      - name: Prepare stable update APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk my-finance-personal.apk
+      - name: Publish latest APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v5.6.0
+          name: My Finance Personal 5.6.0
+          make_latest: true
+          files: my-finance-personal.apk
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
