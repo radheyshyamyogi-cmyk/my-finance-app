@@ -50,8 +50,8 @@ jobs:
       - name: Publish latest APK release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v5.7.0
-          name: My Finance Personal 5.7.0
+          tag_name: v5.7.1
+          name: My Finance Personal 5.7.1
           make_latest: true
           files: my-finance-personal.apk
       - name: Upload debug APK
