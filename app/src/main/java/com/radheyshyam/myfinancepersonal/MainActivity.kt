@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
                 var message by remember { mutableStateOf("Your finance records stay on this phone.") }
                 Surface(Modifier.fillMaxSize()) {
                     if (unlocked) {
-                        AndroidView(Modifier.fillMaxSize(), factory = { context ->
+                        AndroidView(factory = { context ->
                             WebView(context).apply {
                                 financeWebView = this
                                 settings.javaScriptEnabled = true
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                                 addJavascriptInterface(FinanceJsBridge(), "FinanceNative")
                                 loadUrl("file:///android_asset/index.html")
                             }
-                        })
+                        }, modifier = Modifier.fillMaxSize())
                     } else {
                         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("My Finance Personal", style = MaterialTheme.typography.headlineMedium)
