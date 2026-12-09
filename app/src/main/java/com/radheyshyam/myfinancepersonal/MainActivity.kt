@@ -1,6 +1,12 @@
 package com.radheyshyam.myfinancepersonal
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.FileProvider
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -97,6 +103,56 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    private fun checkAppUpdate() {
+        Thread {
+            try {
+                val conn = (URL("https://api.github.com/repos/radheyshyamyogi-cmyk/my-finance-app/releases/latest").openConnection() as HttpURLConnection)
+                conn.setRequestProperty("Accept", "application/vnd.github+json")
+                conn.setRequestProperty("User-Agent", "MyFinancePersonal-Android")
+                conn.connectTimeout = 15000
+                conn.readTimeout = 20000
+                val release = conn.inputStream.bufferedReader().use { JSONObject(it.readText()) }
+                conn.disconnect()
+                val latest = release.optString("tag_name").removePrefix("v")
+                val current = packageManager.getPackageInfo(packageName, 0).versionName ?: "0"
+                fun parts(v: String) = v.split(".").map { it.toIntOrNull() ?: 0 }
+                val newer = (parts(latest) + List(3) { 0 }).take(3).zip((parts(current) + List(3) { 0 }).take(3))
+                    .firstOrNull { it.first != it.second }?.let { it.first > it.second } ?: false
+                if (!newer) {
+                    notifyWeb("window.onAppUpdateStatus && window.onAppUpdateStatus('आपका ऐप नवीनतम संस्करण पर है। / Your app is up to date.')")
+                    return@Thread
+                }
+                val assets = release.optJSONArray("assets") ?: throw IllegalStateException("Update APK not found")
+                var apkUrl: String? = null
+                for (i in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(i)
+                    if (asset.optString("name") == "my-finance-personal.apk") apkUrl = asset.optString("browser_download_url")
+                }
+                val downloadUrl = apkUrl ?: throw IllegalStateException("Latest APK asset is missing")
+                notifyWeb("window.onAppUpdateStatus && window.onAppUpdateStatus(" + JSONObject.quote("New version $latest found. Downloading…") + ")")
+                val apkConn = URL(downloadUrl).openConnection() as HttpURLConnection
+                apkConn.connectTimeout = 20000
+                apkConn.readTimeout = 60000
+                val folder = File(cacheDir, "updates").apply { mkdirs() }
+                val apk = File(folder, "my-finance-personal.apk")
+                apkConn.inputStream.use { input -> apk.outputStream().use { output -> input.copyTo(output) } }
+                apkConn.disconnect()
+                val uri: Uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", apk)
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/vnd.android.package-archive")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runOnUiThread {
+                    notifyWeb("window.onAppUpdateStatus && window.onAppUpdateStatus('Download complete. Opening Android installer…')")
+                    startActivity(intent)
+                }
+            } catch (e: Exception) {
+                notifyWeb("window.onAppUpdateStatus && window.onAppUpdateStatus(" + JSONObject.quote("Update check failed: " + (e.localizedMessage ?: "Please try again")) + ")")
+            }
+        }.start()
+    }
+
     private fun notifyWeb(script: String) { runOnUiThread { financeWebView?.evaluateJavascript(script, null) } }
     private fun googleSignIn() {
         val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).requestEmail().requestScopes(driveScope).build()
@@ -124,6 +180,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         @JavascriptInterface fun connectDrive() { runOnUiThread { googleSignIn() } }
+        @JavascriptInterface fun checkAppUpdate() { this@MainActivity.checkAppUpdate() }
         @JavascriptInterface fun backupNow(json: String) {
             try {
                 SecureBackupStore.save(this@MainActivity, json)
