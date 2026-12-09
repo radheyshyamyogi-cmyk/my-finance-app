@@ -26,9 +26,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
 .section{display:none}.section.active{display:block}.empty{text-align:center;color:var(--muted);padding:20px}
 footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 @media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}nav{top:72px}.stat b{font-size:18px}.wrap{padding:10px}}
+.header-row{display:flex;align-items:center;justify-content:space-between;gap:12px}.language-control{min-width:112px}.language-control label{color:#d9e8f8;margin:0 0 4px;font-size:11px}.language-control select{padding:7px 8px;font-size:13px;min-width:105px}@media(max-width:420px){.header-row{align-items:flex-start}.header-row h1{font-size:18px}.language-control select{min-width:94px}}
 </style></head>
 <body>
-<header><h1>My Finance App <span style="font-size:12px">V4.0</span></h1><p>Personal Finance Manager · आपका डेटा इसी डिवाइस में सेव होता है</p></header>
+<header><div class="header-row"><div><h1>My Finance App <span style="font-size:12px">V5.6</span></h1><p>Personal Finance Manager · आपका डेटा इसी डिवाइस में सेव होता है</p></div><div class="language-control"><label for="languageSelect">भाषा / Language</label><select id="languageSelect" onchange="setLanguage(this.value)"><option value="hi">हिंदी</option><option value="en">English</option></select></div></div></header>
 <div class="wrap">
 <div class="stats">
  <div class="stat"><small>कुल आय</small><b id="sIncome">₹0</b></div>
@@ -78,7 +79,32 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 </div>
 <script>
 const KEY='myFinanceV2Data';
-const defaultCategories=[{name:'Salary',type:'income'},{name:'Business Income',type:'income'},{name:'Interest',type:'income'},{name:'Food',type:'expense'},{name:'Rent',type:'expense'},{name:'School Fees',type:'expense'},{name:'Shopping',type:'expense'},{name:'Medical',type:'expense'},{name:'Travel',type:'expense'},{name:'EMI',type:'expense'},{name:'UPI',type:'both'},{name:'Cash',type:'both'},{name:'Other',type:'both'}];\nconst blank={transactions:[],accounts:[],loans:[],sips:[],lics:[],assets:[],budgets:[],customCategories:[]};
+const defaultCategories=[{name:'Salary',type:'income'},{name:'Business Income',type:'income'},{name:'Interest',type:'income'},{name:'Food',type:'expense'},{name:'Rent',type:'expense'},{name:'School Fees',type:'expense'},{name:'Shopping',type:'expense'},{name:'Medical',type:'expense'},{name:'Travel',type:'expense'},{name:'EMI',type:'expense'},{name:'UPI',type:'both'},{name:'Cash',type:'both'},{name:'Other',type:'both'}];
+const blank={transactions:[],accounts:[],loans:[],sips:[],lics:[],assets:[],budgets:[],customCategories:[]};
+
+const I18N={
+'डैशबोर्ड':'Dashboard','लेन-देन':'Transactions','कैटेगरी':'Categories','बैंक/कार्ड':'Bank / Cards','लोन/EMI':'Loans / EMI','वाहन/संपत्ति':'Vehicles / Assets','बजट':'Budget','बैकअप':'Backup',
+'कुल आय':'Total Income','कुल खर्च':'Total Expenses','बचत':'Savings','नेट वर्थ (अनुमान)':'Estimated Net Worth',
+'इस महीने का सारांश':'This Month Summary','लोड हो रहा है…':'Loading…','त्वरित जोड़ें':'Quick Add','प्रकार':'Type','आय':'Income','खर्च':'Expense','अपने खातों में ट्रांसफर':'Transfer Between Accounts','राशि (₹)':'Amount (₹)','राशि':'Amount','विवरण':'Description','जैसे Salary / Grocery':'e.g. Salary / Grocery','सेव करें':'Save',
+'हाल के लेन-देन':'Recent Transactions','नया लेन-देन':'New Transaction','तारीख':'Date','वेतन, किराया, UPI आदि':'Salary, rent, UPI, etc.','कैटेगरी का नाम':'Category Name','बैंक/पेमेंट माध्यम':'Bank / Payment Method','नकद / निर्दिष्ट नहीं':'Cash / Not specified','किस खाते में भेजें':'Transfer to Account','लेन-देन सेव करें':'Save Transaction','फिल्टर':'Filters','महीना':'Month','सभी':'All','ट्रांसफर को आय/खर्च में नहीं गिना जाता।':'Transfers are not counted as income or expenses.','लेन-देन सूची':'Transaction List',
+'अपनी कैटेगरी बनाएँ':'Create Your Categories','किसके लिए':'For','दोनों':'Both','कैटेगरी जोड़ें':'Add Category','आप अपनी जरूरत के अनुसार नई कैटेगरी बना सकते हैं। पहले से उपयोग की गई कैटेगरी हटाने की अनुमति नहीं होगी, ताकि पुराने रिकॉर्ड सुरक्षित रहें।':'Create categories to suit your needs. Categories already used in records cannot be deleted, so old records remain safe.','आपकी कस्टम कैटेगरी':'Your Custom Categories',
+'बैंक / कार्ड जोड़ें':'Add Bank / Card','नाम':'Name','शुरुआती बैलेंस (₹)':'Opening Balance (₹)','खाता जोड़ें':'Add Account','खातों का सारांश':'Account Summary','आपके खाते':'Your Accounts',
+'लोन जोड़ें':'Add Loan','लोन का नाम':'Loan Name','मूल लोन (₹)':'Loan Principal (₹)','वार्षिक ब्याज (%)':'Annual Interest (%)','अवधि (महीने)':'Tenure (months)','EMI तारीख (हर महीने)':'EMI Date (each month)','पहली EMI तारीख':'First EMI Date','लोन सेव करें':'Save Loan','लोन जानकारी':'Loan Information','EMI अनुमान reducing-balance पद्धति से है। वास्तविक बैंक स्टेटमेंट से मिलान करें।':'EMI is estimated using the reducing-balance method. Verify against your bank statement.','लोन सूची और भुगतान':'Loan List & Payments','भुगतान':'Payment','कुल भुगतान दर्ज':'Total Paid',
+'SIP / निवेश जोड़ें':'Add SIP / Investment','फंड / निवेश नाम':'Fund / Investment Name','मासिक निवेश (₹)':'Monthly Investment (₹)','वर्तमान मूल्य (₹)':'Current Value (₹)','निवेश जोड़ें':'Add Investment','LIC / बीमा पॉलिसी जोड़ें':'Add LIC / Insurance Policy','पॉलिसी नाम / नंबर (संक्षिप्त)':'Policy Name / Number (short)','वार्षिक प्रीमियम (₹)':'Annual Premium (₹)','अगली भुगतान तारीख':'Next Payment Date','निवेश और पॉलिसी':'Investments & Policies',
+'वाहन / संपत्ति जोड़ें':'Add Vehicle / Asset','वर्तमान अनुमानित मूल्य (₹)':'Estimated Current Value (₹)','नेट वर्थ का तरीका':'Net Worth Calculation','बैंक बैलेंस + निवेश + संपत्ति − बकाया लोन − क्रेडिट कार्ड बकाया। यह अनुमान है।':'Bank balance + investments + assets − outstanding loans − credit card dues. This is an estimate.','संपत्ति सूची':'Asset List',
+'मासिक बजट सेट करें':'Set Monthly Budget','मासिक सीमा (₹)':'Monthly Limit (₹)','इस महीने का बजट उपयोग':'Budget Usage This Month','बजट सूची':'Budget List','बजट सेट नहीं है':'No budget set',
+'Google Drive Auto Backup':'Google Drive Auto Backup','अपना Google account एक बार connect करें। इसके बाद डेटा बदलने पर बैकअप भेजा जाएगा और हर 24 घंटे में scheduled backup भी चलेगा।':'Connect your Google account once. Backups will be queued when data changes and scheduled every 24 hours.','Google account connect करें':'Connect Google Account','अभी Backup करें':'Back Up Now','Drive से Restore करें':'Restore from Drive','Google Drive अभी connect नहीं है।':'Google Drive is not connected.','Local Backup':'Local Backup','JSON backup डाउनलोड करके अलग सुरक्षित जगह भी रख सकते हैं।':'Download a JSON backup and keep it in another safe place.','Backup Download':'Download Backup','Restore JSON':'Restore JSON','Drive backup ऐप के private app-data folder में रहेगा।':'Drive backup stays in the app’s private app-data folder.','सारा डेटा मिटाएँ':'Delete All Data',
+'इस महीने आय:':'Income this month:','इस महीने खर्च:':'Expenses this month:','महीने की बचत:':'Savings this month:','अभी कोई रिकॉर्ड नहीं है':'No records yet','कोई खाता नहीं':'No accounts yet','कोई लोन नहीं':'No loans yet','अभी कोई कस्टम कैटेगरी नहीं है':'No custom categories yet','आय और खर्च दोनों':'Both income and expense','हटाएँ':'Delete','हटाने':'Delete','मौजूदा डेटा':'existing data',
+'यह कैटेगरी पहले से मौजूद है':'This category already exists','कैटेगरी का नाम लिखें':'Enter a category name','सही राशि भरें':'Enter a valid amount','लेन-देन सेव हो गया':'Transaction saved','खाते का नाम लिखें':'Enter an account name','लोन नाम, मूल राशि और अवधि भरें':'Enter loan name, principal, and tenure','निवेश का नाम लिखें':'Enter an investment name','पॉलिसी का नाम लिखें':'Enter a policy name','संपत्ति का नाम लिखें':'Enter an asset name','कैटेगरी और सीमा भरें':'Enter category and limit','नई कैटेगरी जोड़ दी गई':'New category added','Backup restore हो गया':'Backup restored','Google Drive backup restore हो गया।':'Google Drive backup restored.'
+};
+function setLanguage(lang){localStorage.setItem('myFinanceLanguage',lang);if(lang==='hi'){location.reload();return;}applyLanguage();}
+function translateTextNode(node){const raw=node.nodeValue,trim=raw.trim();if(!trim)return;const translated=I18N[trim];if(translated)node.nodeValue=raw.replace(trim,translated);}
+function applyLanguage(){const lang=localStorage.getItem('myFinanceLanguage')||'hi';const selector=document.getElementById('languageSelect');if(selector)selector.value=lang;if(lang!=='en')return;
+const walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walk.nextNode())translateTextNode(n);
+document.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el=>['placeholder','title','aria-label'].forEach(a=>{const v=el.getAttribute(a);if(v&&I18N[v])el.setAttribute(a,I18N[v]);}));
+}
+if(localStorage.getItem('myFinanceLanguage')==='en'){const observer=new MutationObserver(records=>records.forEach(rec=>{rec.addedNodes.forEach(node=>{if(node.nodeType===Node.TEXT_NODE)translateTextNode(node);else if(node.nodeType===Node.ELEMENT_NODE){const walk=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let t;while(t=walk.nextNode())translateTextNode(t);node.querySelectorAll?.('[placeholder],[title],[aria-label]').forEach(el=>['placeholder','title','aria-label'].forEach(a=>{const v=el.getAttribute(a);if(v&&I18N[v])el.setAttribute(a,I18N[v]);}));}})}));observer.observe(document.body,{childList:true,subtree:true});}
+
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY)||'null')||structuredClone(blank)}catch(e){db=structuredClone(blank)}
 for(const k of Object.keys(blank)) if(!Array.isArray(db[k])) db[k]=[];
@@ -152,5 +178,6 @@ function downloadBackup(){let blob=new Blob([JSON.stringify({version:'4.0',expor
 function restoreBackup(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let j=JSON.parse(r.result),d=j.data||j;for(const k of Object.keys(blank))if(!Array.isArray(d[k]))d[k]=[];if(!confirm('मौजूदा डेटा बदलकर बैकअप restore करें?'))return;db=d;save();alert('Backup restore हो गया')}catch(err){alert('यह सही backup JSON नहीं है')}};r.readAsText(f)}
 function resetApp(){if(confirm('सभी Finance App रिकॉर्ड हमेशा के लिए मिट जाएंगे। क्या पक्का?')){db=structuredClone(blank);save()}}
 renderAll();
+applyLanguage();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
