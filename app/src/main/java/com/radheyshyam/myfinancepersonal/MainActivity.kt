@@ -67,16 +67,18 @@ class MainActivity : ComponentActivity() {
     }
     private val driveScope = Scope("https://www.googleapis.com/auth/drive.appdata")
     private val signInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            try {
-                val account = GoogleSignIn.getSignedInAccountFromIntent(result.data).getResult(ApiException::class.java)
-                scheduleDailyBackup()
-                notifyWeb("window.onDriveConnected && window.onDriveConnected(" + JSONObject.quote(account.email ?: "Google account") + ")")
-                if (!SecureBackupStore.read(this).isNullOrBlank()) enqueueBackup()
-            } catch (e: Exception) {
-                notifyWeb("window.onDriveError && window.onDriveError(" + JSONObject.quote(e.localizedMessage ?: "Google sign-in failed") + ")")
-            }
-        } else notifyWeb("window.onDriveError && window.onDriveError('Google sign-in cancelled')")
+        try {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            val account = task.getResult(ApiException::class.java)
+            scheduleDailyBackup()
+            notifyWeb("window.onDriveConnected && window.onDriveConnected(" + JSONObject.quote(account.email ?: "Google account") + ")")
+            if (!SecureBackupStore.read(this).isNullOrBlank()) enqueueBackup()
+        } catch (e: ApiException) {
+            val detail = "Google sign-in failed (code " + e.statusCode + "): " + (e.status?.statusMessage ?: e.localizedMessage ?: "Unknown Google error")
+            notifyWeb("window.onDriveError && window.onDriveError(" + JSONObject.quote(detail) + ")")
+        } catch (e: Exception) {
+            notifyWeb("window.onDriveError && window.onDriveError(" + JSONObject.quote(e.localizedMessage ?: "Google sign-in failed") + ")")
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
