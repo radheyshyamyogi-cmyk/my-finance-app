@@ -37,6 +37,34 @@ import javax.crypto.spec.PBEKeySpec
 
 class MainActivity : ComponentActivity() {
     private var financeWebView: WebView? = null
+    private var pendingBackupJson: String = ""
+    private val createBackupDocument = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) {
+            notifyWeb("window.onLocalBackupStatus && window.onLocalBackupStatus('Backup cancelled')")
+        } else {
+            try {
+                contentResolver.openOutputStream(uri)?.use { it.write(pendingBackupJson.toByteArray(Charsets.UTF_8)) }
+                    ?: throw IllegalStateException("Cannot open selected file")
+                notifyWeb("window.onLocalBackupStatus && window.onLocalBackupStatus('Backup saved successfully / बैकअप सफलतापूर्वक सेव हुआ')")
+            } catch (e: Exception) {
+                notifyWeb("window.onLocalBackupStatus && window.onLocalBackupStatus(" + JSONObject.quote(e.localizedMessage ?: "Backup save failed") + ")")
+            }
+        }
+    }
+    private val openBackupDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) {
+            notifyWeb("window.onLocalBackupStatus && window.onLocalBackupStatus('Restore cancelled')")
+        } else {
+            try {
+                val json = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: throw IllegalStateException("Cannot read selected file")
+                JSONObject(json)
+                notifyWeb("window.restoreFromLocalBackup && window.restoreFromLocalBackup(" + JSONObject.quote(json) + ")")
+            } catch (e: Exception) {
+                notifyWeb("window.onLocalBackupStatus && window.onLocalBackupStatus(" + JSONObject.quote(e.localizedMessage ?: "Invalid backup file") + ")")
+            }
+        }
+    }
     private val driveScope = Scope("https://www.googleapis.com/auth/drive.appdata")
     private val signInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
@@ -180,6 +208,18 @@ class MainActivity : ComponentActivity() {
             }
         }
         @JavascriptInterface fun connectDrive() { runOnUiThread { googleSignIn() } }
+        @JavascriptInterface fun saveLocalBackup(json: String) {
+            try {
+                JSONObject(json)
+                pendingBackupJson = json
+                runOnUiThread { createBackupDocument.launch("My-Finance-Backup-${java.time.LocalDate.now()}.json") }
+            } catch (e: Exception) {
+                notifyWeb("window.onLocalBackupStatus && window.onLocalBackupStatus(" + JSONObject.quote(e.localizedMessage ?: "Backup preparation failed") + ")")
+            }
+        }
+        @JavascriptInterface fun restoreLocalBackup() {
+            runOnUiThread { openBackupDocument.launch(arrayOf("application/json", "text/json", "text/plain")) }
+        }
         @JavascriptInterface fun checkAppUpdate() { this@MainActivity.checkAppUpdate() }
         @JavascriptInterface fun backupNow(json: String) {
             try {
