@@ -29,7 +29,14 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
-import org.json.JSONObject\nimport android.graphics.Bitmap\nimport android.graphics.pdf.PdfRenderer\nimport android.graphics.Matrix\nimport android.os.ParcelFileDescriptor\nimport com.google.mlkit.vision.common.InputImage\nimport com.google.mlkit.vision.text.TextRecognition\nimport com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import org.json.JSONObject
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.graphics.Matrix
+import android.os.ParcelFileDescriptor
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 import javax.crypto.SecretKeyFactory
@@ -257,7 +264,8 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun restoreLocalBackup() {
             runOnUiThread { openBackupDocument.launch(arrayOf("application/json", "text/json", "text/plain")) }
         }
-        @JavascriptInterface fun pickLoanDocument() { runOnUiThread { loanDocumentPicker.launch(arrayOf("application/pdf", "image/*")) } }\n        @JavascriptInterface fun checkAppUpdate() { this@MainActivity.checkAppUpdate() }
+        @JavascriptInterface fun pickLoanDocument() { runOnUiThread { loanDocumentPicker.launch(arrayOf("application/pdf", "image/*")) } }
+        @JavascriptInterface fun checkAppUpdate() { this@MainActivity.checkAppUpdate() }
         @JavascriptInterface fun backupNow(json: String) {
             try {
                 SecureBackupStore.save(this@MainActivity, json)
