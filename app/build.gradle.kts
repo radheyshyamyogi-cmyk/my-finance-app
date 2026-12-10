@@ -25,7 +25,8 @@ android {
 }
 
 dependencies {
-    implementation("com.google.android.gms:play-services-auth:21.3.0")\n    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
     implementation("androidx.activity:activity-compose:1.10.0")
