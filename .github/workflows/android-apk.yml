@@ -47,14 +47,18 @@ jobs:
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:'
       - name: Prepare stable update APK
         run: cp app/build/outputs/apk/debug/app-debug.apk my-finance-personal.apk
-      - name: Publish latest APK release
-        uses: softprops/action-gh-release@v2
+      - name: Upload installable APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: v5.9.1
-          name: My Finance Personal 5.9.1
-          make_latest: true
-          files: my-finance-personal.apk
-      - name: Upload debug APK
+          name: my-finance-personal-apk
+          path: my-finance-personal.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish latest APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v5.9.2 my-finance-personal.apk --title "My Finance Personal 5.9.2" --notes "Smart Loan Import upload UI and OCR support." --latest
         uses: actions/upload-artifact@v4
         with:
           name: my-finance-personal-debug-apk
