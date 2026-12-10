@@ -29,7 +29,7 @@ import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
-import org.json.JSONObject
+import org.json.JSONObject\nimport android.graphics.Bitmap\nimport android.graphics.pdf.PdfRenderer\nimport android.graphics.Matrix\nimport android.os.ParcelFileDescriptor\nimport com.google.mlkit.vision.common.InputImage\nimport com.google.mlkit.vision.text.TextRecognition\nimport com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
 import javax.crypto.SecretKeyFactory
@@ -64,6 +64,9 @@ class MainActivity : ComponentActivity() {
                 notifyWeb("window.onLocalBackupStatus && window.onLocalBackupStatus(" + JSONObject.quote(e.localizedMessage ?: "Invalid backup file") + ")")
             }
         }
+    }
+    private val loanDocumentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) readLoanDocument(uri)
     }
     private val driveScope = Scope("https://www.googleapis.com/auth/drive.appdata")
     private val signInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -200,6 +203,38 @@ class MainActivity : ComponentActivity() {
         WorkManager.getInstance(this).enqueueUniquePeriodicWork("finance-drive-daily-backup", ExistingPeriodicWorkPolicy.UPDATE, req)
     }
 
+    private fun readLoanDocument(uri: Uri) {
+        Thread {
+            try {
+                val mime = contentResolver.getType(uri) ?: ""
+                val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                val output = StringBuilder()
+                if (mime == "application/pdf" || uri.toString().lowercase().endsWith(".pdf")) {
+                    val pfd = contentResolver.openFileDescriptor(uri, "r") ?: throw IllegalStateException("PDF नहीं खुला")
+                    PdfRenderer(pfd).use { renderer ->
+                        val count = minOf(renderer.pageCount, 12)
+                        for (i in 0 until count) renderer.openPage(i).use { page ->
+                            val bitmap = Bitmap.createBitmap(page.width * 2, page.height * 2, Bitmap.Config.ARGB_8888)
+                            bitmap.eraseColor(android.graphics.Color.WHITE)
+                            page.render(bitmap, null, Matrix().apply { setScale(2f,2f) }, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                            val result = com.google.android.gms.tasks.Tasks.await(recognizer.process(InputImage.fromBitmap(bitmap,0)))
+                            output.append(result.text).append("\\n")
+                            bitmap.recycle()
+                        }
+                    }
+                } else {
+                    val image = InputImage.fromFilePath(this, uri)
+                    output.append(com.google.android.gms.tasks.Tasks.await(recognizer.process(image)).text)
+                }
+                recognizer.close()
+                val result = output.toString()
+                notifyWeb("window.onLoanDocumentRead && window.onLoanDocumentRead(" + JSONObject.quote(result) + ")")
+            } catch (e: Exception) {
+                notifyWeb("document.getElementById('loanImportStatus').textContent=" + JSONObject.quote("दस्तावेज़ पढ़ने में त्रुटि: " + (e.localizedMessage ?: "Unknown error")))
+            }
+        }.start()
+    }
+
     private inner class FinanceJsBridge {
         @JavascriptInterface fun onDataChanged(json: String) {
             try {
@@ -222,7 +257,7 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun restoreLocalBackup() {
             runOnUiThread { openBackupDocument.launch(arrayOf("application/json", "text/json", "text/plain")) }
         }
-        @JavascriptInterface fun checkAppUpdate() { this@MainActivity.checkAppUpdate() }
+        @JavascriptInterface fun pickLoanDocument() { runOnUiThread { loanDocumentPicker.launch(arrayOf("application/pdf", "image/*")) } }\n        @JavascriptInterface fun checkAppUpdate() { this@MainActivity.checkAppUpdate() }
         @JavascriptInterface fun backupNow(json: String) {
             try {
                 SecureBackupStore.save(this@MainActivity, json)
