@@ -12,8 +12,8 @@ android {
         applicationId = "com.radheyshyam.myfinancepersonal"
         minSdk = 26
         targetSdk = 35
-        versionCode = 20
-        versionName = "5.9.0"
+        versionCode = 21
+        versionName = "5.9.1"
     }
 
     buildFeatures { compose = true }
