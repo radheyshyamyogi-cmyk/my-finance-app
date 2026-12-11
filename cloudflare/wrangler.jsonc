@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-finance-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-12",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-finance-db",
+      "database_id": "8983c4e3-27d6-4389-bfd6-a9d143dd5d85"
+    }
+  ]
+}
