@@ -1,0 +1,65 @@
+name: Diagnose My Finance Google Sign-In
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - personal-edition-v5
+    paths:
+      - ".github/workflows/diagnose-google-signin.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout V5 branch
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Restore stable Android debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: my-finance-personal-debug-signing-key-v1
+
+      - name: Ensure signing key exists
+        run: |
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            echo "::error::The previously registered stable signing key was not restored. Stopping to avoid generating a different certificate."
+            exit 1
+          fi
+
+      - name: Build APK without publishing a release
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Verify actual APK package and signing certificate
+        run: |
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          echo "=== APK package metadata ==="
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 1
+          echo "=== Actual APK signing certificate ==="
+          keytool -printcert -jarfile "$APK"
+          echo "=== Signing keystore certificate for comparison ==="
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:|SHA256:|SHA-256:'
+
+      - name: Upload diagnostic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-finance-signin-diagnostic-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
