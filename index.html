@@ -78,7 +78,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:25px}
 </div>
 <script>
 const KEY='myFinanceV2Data';
-const defaultCategories=[{name:'Salary',type:'income'},{name:'Business Income',type:'income'},{name:'Interest',type:'income'},{name:'Food',type:'expense'},{name:'Rent',type:'expense'},{name:'School Fees',type:'expense'},{name:'Shopping',type:'expense'},{name:'Medical',type:'expense'},{name:'Travel',type:'expense'},{name:'EMI',type:'expense'},{name:'UPI',type:'both'},{name:'Cash',type:'both'},{name:'Other',type:'both'}];\nconst blank={transactions:[],accounts:[],loans:[],sips:[],lics:[],assets:[],budgets:[],customCategories:[]};
+const defaultCategories=[{name:'Salary',type:'income'},{name:'Business Income',type:'income'},{name:'Interest',type:'income'},{name:'Food',type:'expense'},{name:'Rent',type:'expense'},{name:'School Fees',type:'expense'},{name:'Shopping',type:'expense'},{name:'Medical',type:'expense'},{name:'Travel',type:'expense'},{name:'EMI',type:'expense'},{name:'UPI',type:'both'},{name:'Cash',type:'both'},{name:'Other',type:'both'}];
+const blank={transactions:[],accounts:[],loans:[],sips:[],lics:[],assets:[],budgets:[],customCategories:[]};
 let db;
 try{db=JSON.parse(localStorage.getItem(KEY)||'null')||structuredClone(blank)}catch(e){db=structuredClone(blank)}
 for(const k of Object.keys(blank)) if(!Array.isArray(db[k])) db[k]=[];
