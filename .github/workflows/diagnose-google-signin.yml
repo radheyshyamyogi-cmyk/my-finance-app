@@ -52,7 +52,7 @@ jobs:
           echo "=== APK package metadata ==="
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | head -n 1
           echo "=== Actual APK signing certificate ==="
-          keytool -printcert -jarfile "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           echo "=== Signing keystore certificate for comparison ==="
           keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey | grep -E 'SHA1:|SHA-1:|SHA256:|SHA-256:'
 
