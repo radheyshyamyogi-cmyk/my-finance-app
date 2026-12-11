@@ -67,13 +67,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v5.9.2 >/dev/null 2>&1; then
-            echo "Release v5.9.2 already exists and must not be overwritten."
+          if gh release view v5.9.3 >/dev/null 2>&1; then
+            echo "Release v5.9.3 already exists and must not be overwritten."
             exit 1
           fi
-          gh release create v5.9.2 my-finance-personal.apk \
-            --title "My Finance Personal 5.9.2" \
-            --notes "Smart Loan Import upload UI and OCR support." \
+          gh release create v5.9.3 my-finance-personal.apk \
+            --title "My Finance Personal 5.9.3" \
+            --notes "Google Sign-In signing certificate alignment and Smart Loan Import." \
             --latest
 
       - name: Upload debug APK
